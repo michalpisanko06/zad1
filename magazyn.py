@@ -26,6 +26,16 @@ def _normalizuj_df(df: pd.DataFrame) -> pd.DataFrame:
     return kopia
 
 
+def _waliduj_operacje(nazwa: str, n: int, etykieta: str) -> str:
+    """Sprawdza nazwę towaru oraz dodatnią ilość całkowitą."""
+    nazwa_czystsza = str(nazwa).strip()
+    if not nazwa_czystsza:
+        raise ValueError("Nazwa towaru nie może być pusta.")
+    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        raise ValueError(f"Ilość ({etykieta}) musi być liczbą całkowitą większą od 0.")
+    return nazwa_czystsza
+
+
 def generuj_towary(seed: int = 42) -> pd.DataFrame:
     """Generuje powtarzalny stan początkowy magazynu wyłącznie w pamięci."""
     rng = random.Random(seed)
@@ -38,11 +48,7 @@ def generuj_towary(seed: int = 42) -> pd.DataFrame:
 
 def przyjecie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
     """Przyjmuje n sztuk towaru i zwraca nowy DataFrame (nie modyfikuje wejścia)."""
-    nazwa_czystsza = str(nazwa).strip()
-    if not nazwa_czystsza:
-        raise ValueError("Nazwa towaru nie może być pusta.")
-    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
-        raise ValueError("Ilość przyjęcia musi być liczbą całkowitą większą od 0.")
+    nazwa_czystsza = _waliduj_operacje(nazwa, n, "przyjęcia")
 
     wynik = _normalizuj_df(df)
     maska = wynik["nazwa"].str.lower() == nazwa_czystsza.lower()
@@ -62,11 +68,7 @@ def przyjecie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
 
 def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
     """Wydaje n sztuk towaru i zwraca nowy DataFrame; przy 0 wiersz pozostaje."""
-    nazwa_czystsza = str(nazwa).strip()
-    if not nazwa_czystsza:
-        raise ValueError("Nazwa towaru nie może być pusta.")
-    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
-        raise ValueError("Ilość wydania musi być liczbą całkowitą większą od 0.")
+    nazwa_czystsza = _waliduj_operacje(nazwa, n, "wydania")
 
     wynik = _normalizuj_df(df)
     maska = wynik["nazwa"].str.lower() == nazwa_czystsza.lower()
@@ -88,7 +90,7 @@ def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
 
 def niskie_stany(df: pd.DataFrame, prog: int = 5) -> pd.DataFrame:
     """Zwraca kopię towarów ze stanem mniejszym lub równym progowi."""
-    if prog < 0:
+    if isinstance(prog, bool) or prog < 0:
         raise ValueError("Próg stanu nie może być ujemny.")
     wynik = _normalizuj_df(df)
     filtrowane = wynik[wynik["liczba"] <= prog].sort_values(
